@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>連続タイマー</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Roboto+Mono:wght@500;700&display=swap');
+
+        :root {
+            --bg-color-normal: #f4f4f9;
+            --bg-color-warning: #ff4757;
+            --text-color: #2f3542;
+            --card-bg: #ffffff;
+            --btn-start: #2ed573;
+            --btn-next: #1e90ff;
+            --btn-end: #dfe4ea;
+            --btn-start-hover: #26af5f;
+            --btn-next-hover: #187bcd;
+            --btn-end-hover: #ced6e0;
+            --btn-text: #ffffff;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color-normal);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            transition: background-color 0.5s ease;
+        }
+
+        /* 3秒以下の時の背景色・UIのスタイル */
+        body.warning {
+            background-color: var(--bg-color-warning);
+        }
+
+        body.warning .timer-card {
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        body.warning .time-display {
+            color: var(--bg-color-warning);
+        }
+        
+        body.warning .timer-title {
+            color: var(--bg-color-warning);
+            opacity: 0.8;
+        }
+
+        .timer-card {
+            background-color: var(--card-bg);
+            padding: 3rem 4rem;
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            min-width: 400px;
+            transition: box-shadow 0.5s ease;
+        }
+
+        .timer-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #a4b0be;
+            margin-bottom: 2.5rem;
+            letter-spacing: 3px;
+            transition: color 0.5s ease;
+        }
+
+        .time-display-wrapper {
+            margin-bottom: 3.5rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        .time-display {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 9rem;
+            font-weight: 700;
+            line-height: 1;
+            transition: color 0.5s ease, transform 0.2s ease;
+            display: inline-block;
+        }
+
+        .unit {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #a4b0be;
+            position: absolute;
+            bottom: 1.5rem;
+            right: -2rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        button {
+            border: none;
+            border-radius: 14px;
+            padding: 1.2rem 2rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        button:hover {
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .btn-start { 
+            background-color: var(--btn-start); 
+            color: var(--btn-text);
+        }
+        .btn-start:hover { background-color: var(--btn-start-hover); }
+
+        .btn-next { 
+            background-color: var(--btn-next); 
+            color: var(--btn-text);
+        }
+        .btn-next:hover { background-color: var(--btn-next-hover); }
+
+        .btn-end { 
+            background-color: var(--btn-end); 
+            color: #57606f; 
+        }
+        .btn-end:hover { background-color: var(--btn-end-hover); }
+
+        .hidden { display: none !important; }
+        
+        /* スライダーの設定 */
+        .settings {
+            margin-bottom: 2.5rem;
+            transition: opacity 0.3s ease;
+            width: 100%;
+        }
+
+        .slider-wrapper {
+            width: 100%;
+            padding: 0 1rem;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #dfe4ea;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--btn-next);
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border: none;
+            border-radius: 50%;
+            background: var(--btn-next);
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover,
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.8rem;
+            font-size: 0.85rem;
+            color: #a4b0be;
+            font-weight: 600;
+        }
+
+        /* タイムリセット時に少しだけ大きくなるアニメーション */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pop-anim {
+            animation: pop 0.3s ease-out;
+        }
+
+        /* 0秒時の点滅アニメーション */
+        @keyframes flashRedWhite {
+            0%   { background-color: var(--bg-color-warning); }
+            20%  { background-color: var(--bg-color-normal); }
+            40%  { background-color: var(--bg-color-warning); }
+            60%  { background-color: var(--bg-color-normal); }
+            80%  { background-color: var(--bg-color-warning); }
+            100% { background-color: var(--bg-color-warning); }
+        }
+
+        body.flash {
+            animation: flashRedWhite 0.5s ease-in-out forwards !important;
+            transition: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="timer-card">
+        <div class="timer-title">CONTINUOUS TIMER</div>
+        
+        <div class="time-display-wrapper">
+            <span class="time-display" id="time-display">20</span>
+        </div>
+
+        <!-- 時間設定スライダー (初期状態のみ表示) -->
+        <div class="settings" id="timer-settings">
+            <div class="slider-wrapper">
+                <input type="range" id="time-slider" min="1" max="20" value="20" step="1">
+                <div class="slider-labels">
+                    <span>1秒</span>
+                    <span>20秒</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 初期状態のボタン -->
+        <div class="controls" id="start-controls">
+            <button class="btn-start" id="btn-start">開始</button>
+        </div>
+
+        <!-- 実行中のボタン -->
+        <div class="controls hidden" id="running-controls">
+            <button class="btn-next" id="btn-next">Next</button>
+            <button class="btn-end" id="btn-end">終了</button>
+        </div>
+    </div>
+
+    <script>
+        // 設定値
+        let initialTime = 20;
+        const WARNING_TIME = 3;
+
+        // 状態変数
+        let timeLeft = initialTime;
+        let timerId = null;
+        let isRunning = false;
+
+        // DOM要素
+        const displayEl = document.getElementById('time-display');
+        const settingsControls = document.getElementById('timer-settings');
+        const timeSlider = document.getElementById('time-slider');
+        const startControls = document.getElementById('start-controls');
+        const runningControls = document.getElementById('running-controls');
+        const btnStart = document.getElementById('btn-start');
+        const btnNext = document.getElementById('btn-next');
+        const btnEnd = document.getElementById('btn-end');
+
+        // スライダー操作のイベント
+        timeSlider.addEventListener('input', function() {
+            initialTime = parseInt(this.value, 10);
+            if (!isRunning) {
+                timeLeft = initialTime;
+                updateDisplay();
+            }
+        });
+
+        // 数字が変化したときのアニメーション効果
+        function triggerPopAnimation() {
+            displayEl.classList.remove('pop-anim');
+            // 少しだけ待機して再付与（アニメーションをリセットして再生）
+            void displayEl.offsetWidth; 
+            displayEl.classList.add('pop-anim');
+        }
+
+        // 画面の更新
+        function updateDisplay() {
+            displayEl.textContent = timeLeft;
+
+            // 3秒以下（0秒含む）の場合、かつ実行中の場合に警告用のクラスを付与
+            if (isRunning && timeLeft <= WARNING_TIME) {
+                document.body.classList.add('warning');
+            } else {
+                document.body.classList.remove('warning');
+            }
+        }
+
+        // タイマーの1秒ごとの処理
+        function tick() {
+            timeLeft--;
+            
+            // 0秒になった次の処理時（-1のとき）に自動的に初期値へリセット
+            if (timeLeft < 0) {
+                timeLeft = initialTime;
+                triggerPopAnimation();
+            }
+            
+            if (timeLeft === 0) {
+                document.body.classList.add('flash');
+                setTimeout(() => {
+                    document.body.classList.remove('flash');
+                }, 500); // 0.5秒後に点滅クラスを外す
+            }
+            
+            updateDisplay();
+        }
+
+        // 開始ボタンの処理
+        function startTimer() {
+            isRunning = true;
+            timeLeft = initialTime; // 開始時は常に設定された時間から
+            
+            settingsControls.classList.add('hidden');
+            startControls.classList.add('hidden');
+            runningControls.classList.remove('hidden');
+            
+            updateDisplay();
+            triggerPopAnimation();
+            
+            if (timerId === null) {
+                timerId = setInterval(tick, 1000);
+            }
+        }
+
+        // Nextボタンの処理
+        function nextTimer() {
+            timeLeft = initialTime;
+            document.body.classList.remove('flash'); // 中断時のリセット
+            updateDisplay();
+            triggerPopAnimation();
+        }
+
+        // 終了ボタンの処理
+        function stopTimer() {
+            isRunning = false;
+            clearInterval(timerId);
+            timerId = null;
+            timeLeft = initialTime;
+            
+            document.body.classList.remove('flash'); // 中断時のリセット
+            runningControls.classList.add('hidden');
+            settingsControls.classList.remove('hidden');
+            startControls.classList.remove('hidden');
+            
+            updateDisplay();
+        }
+
+        // イベントリスナーの登録
+        btnStart.addEventListener('click', startTimer);
+        btnNext.addEventListener('click', nextTimer);
+        btnEnd.addEventListener('click', stopTimer);
+
+        // キーボード操作の登録
+        document.addEventListener('keydown', function(event) {
+            if (isRunning) {
+                // 実行中：SpaceキーでNext処理
+                if (event.code === 'Space') {
+                    event.preventDefault(); // スペースキーによる画面スクロールやボタンの重複クリックを防止
+                    nextTimer();
+                }
+                
+                // 実行中：Cキーで終了処理
+                if (event.code === 'KeyC' || event.key.toLowerCase() === 'c') {
+                    event.preventDefault();
+                    stopTimer();
+                }
+            } else {
+                // 初期状態：Spaceキーで開始処理
+                if (event.code === 'Space') {
+                    event.preventDefault();
+                    startTimer();
+                }
+            }
+        });
+
+        // 初期表示
+        updateDisplay();
+    </script>
+</body>
+</html>
